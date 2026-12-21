@@ -51,7 +51,7 @@ header{padding:18px 0 8px}
 .duo b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px;overflow-wrap:anywhere}
 .after{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);font-size:15px}.after.bad{color:#ffd2c8}.after b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-.side{display:grid;gap:10px}
+.side{display:grid;gap:10px;align-content:start}
 .tile{background:var(--panel);border-radius:18px;padding:14px 16px}
 .tile .num{font-size:24px;font-weight:800;overflow-wrap:anywhere}
 .tile small{color:var(--mute);font-size:14px}
@@ -67,7 +67,6 @@ header{padding:18px 0 8px}
     <div class="after" id="hWarn">—</div>
   </div>
   <div class="side">
-    <div class="tile"><small id="hMonth">Tháng</small><div class="num" id="hNet">—</div><small>Thu <b id="hIn">—</b> · Chi <b id="hOut">—</b></small></div>
     <div class="tile"><small id="hDueLbl">Phải trả trong tháng</small><div class="num" id="hDue" style="color:var(--plan)">—</div><small id="hDueSub"></small></div>
   </div>
 </section>
@@ -282,11 +281,9 @@ function planCalc(p){const left=Math.max(0,(p.amount||0)-(p.saved||0));const d=m
 
 function render(){
   const k=ym(),mLbl="Tháng "+(cur.getMonth()+1)+"/"+cur.getFullYear();
-  $("mLabel").textContent=mLbl;$("hMonth").textContent=mLbl.toLowerCase();
+  $("mLabel").textContent=mLbl;
   const inM=TX.filter(t=>t.date?.startsWith(k));
   const si=inM.filter(t=>t.kind==="in").reduce((a,t)=>a+t.amount,0),so=inM.filter(t=>t.kind==="out").reduce((a,t)=>a+t.amount,0);
-  $("hIn").textContent=fmt(si);$("hOut").textContent=fmt(so);$("hNet").textContent=fmt(si-so);
-  $("hNet").style.color=si-so<0?"var(--out)":"";$("hMonth").textContent="Còn dư trong "+mLbl.toLowerCase()+" (thu − chi đã ghi)";
   const act=PL.filter(p=>p.status!=="Đã chi");
   const left=act.reduce((a,p)=>a+planCalc(p).left,0);
   // dòng tiền theo ngày

@@ -49,7 +49,7 @@ header{padding:18px 0 8px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .duo div{background:rgba(11,20,51,.35);border-radius:14px;padding:10px 12px}
 .duo b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px;overflow-wrap:anywhere}
-.after{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);font-size:15px}.after b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px}
+.after{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);font-size:15px}.after.bad{color:#ffd2c8}.after b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:20px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .side{display:grid;gap:10px}
 .tile{background:var(--panel);border-radius:18px;padding:14px 16px}
@@ -58,17 +58,17 @@ header{padding:18px 0 8px}
 </style>
 <section class="wrap hero">
   <div class="big">
-    <div class="lbl">Còn dư trong <span id="hMonth">tháng</span></div>
-    <div class="num" id="hNet">—</div>
+    <div class="lbl">Có thể tiêu từ giờ mà vẫn đủ trả các khoản dự tính</div>
+    <div class="num" id="hSafe">—</div>
     <div class="duo">
-      <div><span class="dot" style="background:var(--in)"></span>Thu <b id="hIn">—</b></div>
-      <div><span class="dot" style="background:var(--out)"></span>Chi <b id="hOut">—</b></div>
+      <div><span class="dot" style="background:var(--in)"></span>Đang có <b id="hNow">—</b></div>
+      <div><span class="dot" style="background:var(--plan)"></span>Sắp nhận <b id="hSoon">—</b></div>
     </div>
-    <div class="after">Dư sau khi để dành cho chi dự tính <b id="hAfter">—</b></div>
+    <div class="after" id="hWarn">—</div>
   </div>
   <div class="side">
-    <div class="tile"><small>Số dư tích luỹ đến cuối tháng</small><div class="num" id="hBal">—</div></div>
-    <div class="tile"><small id="hNeedLbl">Cần để dành trong tháng</small><div class="num" id="hNeed" style="color:var(--plan)">—</div><small id="hNeedSub"></small></div>
+    <div class="tile"><small id="hMonth">Tháng</small><div class="num" id="hNet">—</div><small>Thu <b id="hIn">—</b> · Chi <b id="hOut">—</b></small></div>
+    <div class="tile"><small id="hDueLbl">Phải trả trong tháng</small><div class="num" id="hDue" style="color:var(--plan)">—</div><small id="hDueSub"></small></div>
   </div>
 </section>
 
@@ -83,6 +83,8 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
 @media(max-width:480px){.cat{grid-template-columns:92px minmax(0,1fr) auto;font-size:14px}}
 .bar{height:14px;background:var(--panel2);border-radius:8px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:8px}
+.fl{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}.fl:last-child{border:0}.fl .d{color:var(--mute);font-size:14px}.fl .v{font-weight:700;white-space:nowrap}.fl .b{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;white-space:nowrap;min-width:96px;text-align:right}.fl.neg{background:rgba(255,106,77,.14)}.flw{background:var(--panel);border-radius:16px;overflow:hidden}
+@media(max-width:480px){.fl{grid-template-columns:52px minmax(0,1fr) auto;font-size:14px}.fl .v{display:none}}
 .empty{background:var(--panel);border-radius:16px;padding:22px;text-align:center;color:var(--mute)}
 </style>
 <nav class="wrap"><div class="tabs" role="tablist">
@@ -93,6 +95,9 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
 
 <main class="wrap">
   <section class="view" id="v-ov">
+    <h2>Dòng tiền sắp tới</h2>
+    <p class="muted" style="margin:-4px 0 10px;font-size:14px">Bắt đầu từ tiền đang có, cộng các khoản thu sắp nhận và trừ các khoản dự tính theo đúng ngày hạn. Dòng in nghiêng là lương dự kiến, app tự lặp lại theo khoản lương gần nhất. Chưa gồm tiền sinh hoạt bạn chưa ghi.</p>
+    <div id="flow"></div>
     <h2>Chi tiêu theo danh mục</h2>
     <div class="cats" id="catList"></div>
     <h2>Sắp đến hạn</h2>
@@ -145,7 +150,7 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
   <section class="view" id="v-pl" hidden>
     <div class="mbox">
       <div><small id="pmLbl">Đến hạn trong tháng</small><b id="pDue">—</b><small id="pDueN"></small></div>
-      <div><small>Cần để dành tháng này</small><b id="pNeed" style="color:var(--plan)">—</b></div>
+      <div><small>Số dư thấp nhất sắp tới</small><b id="pMin">—</b><small id="pMinSub"></small></div>
     </div>
     <div class="filters" id="plFilter">
       <button class="chip" data-f="all" aria-pressed="true">Tất cả</button>
@@ -203,7 +208,7 @@ label.l{display:grid;gap:6px;font-size:14px;color:var(--mute)}
     <div class="l"><span>Danh mục</span><div class="pick" id="fCat"></div></div>
     <div class="two">
       <label class="l"><span id="fDateLbl">Ngày</span><input class="in" id="fDate" type="date"></label>
-      <label class="l" id="fSavedWrap">Đã để dành<input class="in" id="fSaved" inputmode="numeric" autocomplete="off" placeholder="0 ₫"></label>
+      <label class="l" id="fSavedWrap">Đã trả trước / để riêng<input class="in" id="fSaved" inputmode="numeric" autocomplete="off" placeholder="0 ₫"></label>
     </div>
     <div class="l" id="fMethodWrap"><span>Thanh toán</span><div class="pick" id="fMethod"></div></div>
     <label class="l">Ghi chú<input class="in" id="fNote" autocomplete="off"></label>
@@ -253,10 +258,26 @@ const dShow=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"";
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const monthsDiff=due=>{if(!due)return 0;const y=+due.slice(0,4),m=+due.slice(5,7);return (y-cur.getFullYear())*12+m-(cur.getMonth()+1)};
 
-let TX=[],PL=[],plF="all",cur=new Date(),view="ov",txF="all";
+let TX=[],PL=[],FL={byPlan:{}},plF="all",cur=new Date(),view="ov",txF="all";
 cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const ym=()=>cur.getFullYear()+"-"+pad(cur.getMonth()+1);
 
+function groupProj(ev){const out=[];let run=[];const flush=()=>{if(run.length>=3){const f=run[0],l=run[run.length-1];out.push({date:l.date,name:"Lương dự kiến "+f.name.replace("Lương dự kiến ","")+"–"+l.name.replace("Lương dự kiến ","")+" ("+run.length+" tháng)",amt:run.reduce((a,e)=>a+e.amt,0),bal:l.bal,proj:true})}else out.push(...run);run=[]};
+  for(const e of ev){if(e.proj)run.push(e);else{flush();out.push(e)}}flush();return out}
+function flow(){const td=today();let now=0,soonIn=0;const ev=[];
+  for(const t of TX){if(t.date<=td)now+=t.kind==="in"?t.amount:-t.amount;else{ev.push({date:t.date,name:t.name||t.cat,amt:t.kind==="in"?t.amount:-t.amount});if(t.kind==="in")soonIn+=t.amount}}
+  for(const p of PL){if(p.status==="Đã chi")continue;const left=Math.max(0,(p.amount||0)-(p.saved||0));if(!left)continue;
+    const late=!!p.due&&p.due<td;ev.push({date:late||!p.due?td:p.due,name:p.name,amt:-left,late,pid:p.id})}
+  // lương dự kiến: lặp lại khoản lương gần nhất mỗi tháng tới hạn khoản dự tính xa nhất
+  const sal=TX.filter(t=>t.kind==="in"&&t.cat==="Lương").sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const far=ev.reduce((m,e)=>e.date>m?e.date:m,"");
+  if(sal&&far>sal.date){const day=+sal.date.slice(8,10);let y=+sal.date.slice(0,4),m=+sal.date.slice(5,7);
+    for(let n=0;n<60;n++){m++;if(m>12){m=1;y++}const dim=new Date(y,m,0).getDate();const d=y+"-"+pad(m)+"-"+pad(Math.min(day,dim));if(d>far)break;
+      ev.push({date:d,name:"Lương dự kiến T"+m,amt:sal.amount,proj:true})}}
+  ev.sort((a,b)=>a.date.localeCompare(b.date)||(b.amt>0)-(a.amt>0));
+  let bal=now,min=now,minDate=null,firstNeg=null;const byPlan={};
+  for(const e of ev){bal+=e.amt;e.bal=bal;if(e.pid)byPlan[e.pid]=bal;if(bal<min){min=bal;minDate=e.date}if(bal<0&&!firstNeg)firstNeg=e}
+  return{now,soonIn,ev,min,minDate,firstNeg,byPlan}}
 function planCalc(p){const left=Math.max(0,(p.amount||0)-(p.saved||0));const d=monthsDiff(p.due);const dn=p.status==="Đã chi";const need=dn?0:left/Math.max(1,d);return{left,need,late:!dn&&left>0&&d<0,thisM:d===0}}
 
 function render(){
@@ -265,18 +286,24 @@ function render(){
   const inM=TX.filter(t=>t.date?.startsWith(k));
   const si=inM.filter(t=>t.kind==="in").reduce((a,t)=>a+t.amount,0),so=inM.filter(t=>t.kind==="out").reduce((a,t)=>a+t.amount,0);
   $("hIn").textContent=fmt(si);$("hOut").textContent=fmt(so);$("hNet").textContent=fmt(si-so);
-  $("hNet").style.color=si-so<0?"#ffd2c8":"";
-  const end=k+"-31";const bal=TX.filter(t=>t.date<=end).reduce((a,t)=>a+(t.kind==="in"?t.amount:-t.amount),0);
-  $("hBal").textContent=fmt(bal);
+  $("hNet").style.color=si-so<0?"var(--out)":"";$("hMonth").textContent="Còn dư trong "+mLbl.toLowerCase()+" (thu − chi đã ghi)";
   const act=PL.filter(p=>p.status!=="Đã chi");
-  const need=act.reduce((a,p)=>a+planCalc(p).need,0),left=act.reduce((a,p)=>a+planCalc(p).left,0);
-  $("hNeed").textContent=fmt(need);$("hNeedSub").textContent="Còn thiếu tổng cộng "+fmt(left);
-  $("hNeedLbl").textContent="Cần để dành trong "+mLbl.toLowerCase();
-  $("hAfter").textContent=fmt(si-so-need);$("hAfter").style.color=si-so-need<0?"#ffd2c8":"";
-  const dueM=PL.filter(p=>p.status!=="Đã chi"&&planCalc(p).thisM);
+  const left=act.reduce((a,p)=>a+planCalc(p).left,0);
+  // dòng tiền theo ngày
+  const F=flow();FL=F;
+  $("hNow").textContent=fmt(F.now);$("hSoon").textContent=fmt(F.soonIn);
+  $("hSafe").textContent=fmt(Math.max(0,F.min));$("hSafe").style.color=F.min<0?"#ffd2c8":"";
+  $("hWarn").className="after"+(F.min<0?" bad":"");
+  $("hWarn").innerHTML=F.firstNeg?`⚠️ Ngày ${esc(dShow(F.firstNeg.date))} có thể thiếu <b>${fmt(-F.min)}</b>`:`✓ Không ngày nào bị thiếu tiền <b>thấp nhất ${fmt(F.min)}</b>`;
+  const dueM=act.filter(p=>planCalc(p).thisM);
+  const dueLeft=dueM.reduce((a,p)=>a+planCalc(p).left,0);
+  $("hDueLbl").textContent="Còn phải trả trong "+mLbl.toLowerCase();$("hDue").textContent=fmt(dueLeft);
+  $("hDueSub").textContent=dueM.length?dueM.length+" khoản dự tính · tổng còn phải trả mọi khoản "+fmt(left):"Không có khoản nào đến hạn · tổng còn phải trả "+fmt(left);
   $("pmLbl").textContent="Đến hạn trong "+mLbl.toLowerCase();$("pDue").textContent=fmt(dueM.reduce((a,p)=>a+(p.amount||0),0));
-  $("pDueN").textContent=dueM.length?dueM.length+" khoản, còn thiếu "+fmt(dueM.reduce((a,p)=>a+planCalc(p).left,0)):"Không có khoản nào";
-  $("pNeed").textContent=fmt(need);
+  $("pDueN").textContent=dueM.length?dueM.length+" khoản, còn phải trả "+fmt(dueLeft):"Không có khoản nào";
+  $("pMin").textContent=fmt(F.min);$("pMin").style.color=F.min<0?"var(--out)":"var(--in)";
+  $("pMinSub").textContent=F.minDate?"vào ngày "+dShow(F.minDate):"hôm nay";
+  $("flow").innerHTML=F.ev.length?`<div class="flw"><div class="fl"><span class="d">Hôm nay</span><span>Tiền đang có</span><span class="v"></span><span class="b">${fmt(F.now)}</span></div>`+groupProj(F.ev).map(e=>`<div class="fl${e.bal<0?" neg":""}"><span class="d">${esc(dShow(e.date).slice(0,5))}</span><span${e.proj?' class="muted" style="font-style:italic"':""}>${esc(e.name)}${e.late?' <small style="color:var(--out)">quá hạn</small>':""}</span><span class="v" style="color:${e.amt>0?"var(--in)":"var(--out)"}">${e.amt>0?"+":"−"}${fmt(Math.abs(e.amt))}</span><span class="b" style="${e.bal<0?"color:var(--out)":""}">${fmt(e.bal)}</span></div>`).join("")+`</div>`:`<div class="empty">Chưa có khoản thu sắp nhận hay khoản dự tính nào.</div>`;
   // categories
   const by={};inM.filter(t=>t.kind==="out").forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amount);
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=rows[0]?.[1]||1;
@@ -293,14 +320,14 @@ function render(){
   // plans
   $("pTotal").textContent=fmt(PL.reduce((a,p)=>a+(p.amount||0),0));$("pLeft").textContent=fmt(left);
   const sorted=PL.filter(p=>plF==="all"||planCalc(p).thisM||planCalc(p).late).sort((a,b)=>(a.status==="Đã chi")-(b.status==="Đã chi")||(a.due||"9").localeCompare(b.due||"9"));
-  $("planList").innerHTML=sorted.length?sorted.map(p=>{const{left,need,late}=planCalc(p);const pct=p.amount?Math.min(100,(p.saved||0)/p.amount*100):0;const dn=p.status==="Đã chi";
+  $("planList").innerHTML=sorted.length?sorted.map(p=>{const{left,late}=planCalc(p);const pct=p.amount?Math.min(100,(p.saved||0)/p.amount*100):0;const dn=p.status==="Đã chi";
     return `<div class="pc${dn?" done":""}"><div class="ph"><h3>${esc(p.name)}</h3><span class="badge" style="background:${late?"#ff6a4d":ST_COL[p.status]||"#a7b0d6"}">${late?"Quá hạn":esc(p.status)}</span></div>
     <div class="pm"><span>${esc(p.cat)} · hạn ${dShow(p.due)||"—"}</span><span><b>${fmt(p.saved)}</b> / ${fmt(p.amount)}</span></div>
     <div class="prog"><i style="width:${pct}%"></i></div>
-    <div class="pm"><span>Còn thiếu <b>${fmt(left)}</b></span><span>Mỗi tháng <b style="color:var(--plan)">${fmt(need)}</b></span></div>
+    <div class="pm"><span>Còn thiếu <b>${fmt(left)}</b></span>${dn||!left?"":(F.byPlan[p.id]<0?`<span style="color:var(--out)">⚠️ Có thể thiếu ${fmt(-F.byPlan[p.id])}</span>`:`<span style="color:var(--in)">✓ Đủ tiền đến hạn</span>`)}</div>
     <div class="pa">${dn?"":`${left>0?`<button class="y" data-add="${esc(p.id)}">+ Góp tiền</button>`:""}<button data-spend="${esc(p.id)}">Đã chi</button>`}<button data-edit="${esc(p.id)}">Sửa</button></div></div>`}).join(""):`<div class="empty">${plF==="all"?"Chưa có khoản dự tính nào.":"Không có khoản nào đến hạn trong "+esc(mLbl.toLowerCase())+"."}</div>`;
 }
-function planRow(p){const{left,need}=planCalc(p);return `<button class="row" data-edit="${esc(p.id)}"><span class="ic" style="background:${COL[p.cat]||"#a7b0d6"}">${esc((p.cat||"?")[0])}</span><span class="t"><b>${esc(p.name)}</b><small>Hạn ${dShow(p.due)||"—"} · mỗi tháng ${fmt(need)}</small></span><span class="amt" style="color:var(--plan)">${fmt(left)}</span></button>`}
+function planRow(p){const{left}=planCalc(p);const need=0;return `<button class="row" data-edit="${esc(p.id)}"><span class="ic" style="background:${COL[p.cat]||"#a7b0d6"}">${esc((p.cat||"?")[0])}</span><span class="t"><b>${esc(p.name)}</b><small>Hạn ${dShow(p.due)||"—"}${FL.byPlan[p.id]<0?" · ⚠️ có thể thiếu":""}</small></span><span class="amt" style="color:var(--plan)">${fmt(left)}</span></button>`}
 
 // tabs & month
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+view);try{localStorage.setItem("fin.view",view)}catch(e){}});

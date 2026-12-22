@@ -41,17 +41,20 @@ header{padding:18px 0 8px}
 </header>
 
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:10px}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-.big{background:linear-gradient(135deg,#3b4fd8,#2a3bb0);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.big{background:var(--panel);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .big .lbl{font-size:15px;opacity:.9}
-.big .num{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(38px,7vw,54px);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.big .num{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(30px,5vw,40px);color:var(--plan);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
 .big .per{font-size:16px;opacity:.9}
-.nx{margin-top:12px;display:grid;gap:6px}.nx div{display:flex;justify-content:space-between;gap:10px;background:rgba(11,20,51,.3);border-radius:12px;padding:8px 12px;font-size:15px}.nx span{opacity:.85}.nx b{white-space:nowrap}
-.big .st{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.22);font-size:15px;line-height:1.4}
-.big .st.bad{color:#ffd2c8}
-.wf{background:var(--panel);border-radius:22px;padding:18px 20px;display:grid;gap:2px}
-.wf h3{margin:0 0 8px;font-size:17px}
+.nx{margin-top:12px;display:grid;gap:6px}.nx div{display:flex;justify-content:space-between;gap:10px;background:var(--panel2);border-radius:12px;padding:8px 12px;font-size:15px}.nx span{opacity:.85}.nx b{white-space:nowrap}
+.big .st{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--mute)}
+.big .st.bad{color:var(--out)}
+.wf{background:linear-gradient(135deg,#3b4fd8,#2a3bb0);border-radius:22px;padding:22px;display:grid;gap:2px;align-content:start;--mute:rgba(255,255,255,.78);--line:rgba(255,255,255,.22);--in:#8ff0f2;--out:#ffc2b4}
+.wf h3{margin:0;font-size:17px;font-weight:700}
+.wf .ml{font-size:15px;color:var(--mute);margin-top:10px}
+.wf .mnum{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(40px,7.5vw,58px);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.wf .msub{font-size:15px;color:var(--mute);margin:4px 0 12px}
 .wr{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}
 .wr span{color:var(--mute)}.wr b{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;white-space:nowrap}
 .wr small{display:block;color:var(--mute);font-size:13px}
@@ -59,6 +62,7 @@ header{padding:18px 0 8px}
 .wf .note{color:var(--mute);font-size:13px;margin-top:4px}
 </style>
 <section class="wrap hero">
+  <div class="wf" id="wf"></div>
   <div class="big">
     <div class="lbl" id="hSafeLbl">Có thể tiêu từ giờ</div>
     <div class="num" id="hSafe">—</div>
@@ -66,7 +70,6 @@ header{padding:18px 0 8px}
     <div class="nx" id="hNext"></div>
     <div class="st" id="hWarn">—</div>
   </div>
-  <div class="wf" id="wf"></div>
 </section>
 
 <style>
@@ -305,19 +308,23 @@ function render(){
   w.textContent=F.firstNeg?"⚠️ Ngày "+dShow(F.firstNeg.date)+" sẽ thiếu "+fmt(-F.min)+" để trả “"+F.firstNeg.name+"”":"✓ Đủ tiền trả mọi khoản dự tính. Số này đã trừ sẵn các khoản sắp đến hạn và chưa tính tiền sinh hoạt bạn chưa ghi.";
   // khung tháng
   let wf;
-  if(k<curK){const tin=si,tout=so;wf=`<h3>${esc(mLbl)} · đã qua</h3><div class="wr"><span>Thu nhập</span><b style="color:var(--in)">+${fmt(tin)}</b></div><div class="wr"><span>Chi tiêu đã ghi</span><b style="color:var(--out)">−${fmt(tout)}</b></div><div class="wr tot"><span>Còn dư</span><b>${fmt(tin-tout)}</b></div>`}
+  if(k<curK){const tin=si,tout=so;wf=`<h3>${esc(mLbl)} · đã qua</h3><div class="ml">Còn dư</div><div class="mnum">${fmt(tin-tout)}</div><div class="msub">Thu trừ chi đã ghi</div><div class="wr"><span>Thu nhập</span><b style="color:var(--in)">+${fmt(tin)}</b></div><div class="wr"><span>Chi tiêu đã ghi</span><b style="color:var(--out)">−${fmt(tout)}</b></div>`}
   else{const isCur=k===curK;const before=F.ev.filter(e=>e.date.slice(0,7)<k),inM=F.ev.filter(e=>e.date.slice(0,7)===k);
     const open=before.length?before[before.length-1].bal:F.now;
     const inc=inM.filter(e=>e.amt>0).reduce((a,e)=>a+e.amt,0),pay=inM.filter(e=>e.amt<0&&e.pid).reduce((a,e)=>a-e.amt,0),spend=inM.filter(e=>e.amt<0&&!e.pid).reduce((a,e)=>a-e.amt,0);
     const end=open+inc-pay-spend;const proj=inM.some(e=>e.proj);
     const after=F.ev.filter(e=>e.date.slice(0,7)>k);const minAfter=after.reduce((m,e)=>Math.min(m,e.bal),end);const reserve=Math.max(0,end-Math.max(0,minAfter));
+    const free=end-reserve;
     wf=`<h3>${esc(mLbl)}</h3>
+    <div class="ml">Thật sự dư cuối tháng</div>
+    <div class="mnum" style="${free<0?"color:var(--out)":""}">${fmt(free)}</div>
+    <div class="msub">${reserve>0?"Sau khi giữ "+fmt(reserve)+" cho các khoản tháng sau":"Không cần giữ lại cho tháng sau"}</div>
     <div class="wr"><span>${isCur?"Đang có (hôm nay)":"Đầu tháng (dự kiến)"}</span><b>${fmt(open)}</b></div>
     <div class="wr"><span>${isCur?"Sắp nhận trong tháng":"Thu trong tháng"}${proj?"<small>gồm lương dự kiến</small>":""}</span><b style="color:var(--in)">+${fmt(inc)}</b></div>
     <div class="wr"><span>Khoản dự tính đến hạn<small>${inM.filter(e=>e.pid).length} khoản</small></span><b style="color:var(--out)">−${fmt(pay)}</b></div>
     ${spend?`<div class="wr"><span>Chi đã lên lịch</span><b style="color:var(--out)">−${fmt(spend)}</b></div>`:""}
     <div class="wr tot"><span>Cuối tháng còn</span><b style="${end<0?"color:var(--out)":""}">${fmt(end)}</b></div>
-    ${reserve>0?`<div class="wr"><span>Giữ lại cho các khoản tháng sau</span><b style="color:var(--plan)">−${fmt(reserve)}</b></div><div class="wr"><span>Phần thật sự dư</span><b>${fmt(end-reserve)}</b></div>`:""}
+    ${reserve>0?`<div class="wr"><span>Giữ lại cho các khoản tháng sau</span><b style="color:var(--plan)">−${fmt(reserve)}</b></div>`:""}
     <div class="note">${isCur&&so?"Đã chi "+fmt(so)+" trong tháng, đã trừ trong “Đang có”. ":""}Chưa tính tiền sinh hoạt sắp tới.</div>`}
   $("wf").innerHTML=wf;
   const dueM=act.filter(p=>planCalc(p).thisM);

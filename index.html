@@ -399,13 +399,15 @@ function render(){
     <div class="pa">${dn?"":`${left>0?`<button class="y" data-add="${esc(p.id)}">+ Góp tiền</button>`:""}<button data-spend="${esc(p.id)}">Đã chi</button>`}<button data-edit="${esc(p.id)}">Sửa</button></div></div>`}).join(""):`<div class="empty">${plF==="all"?"Chưa có khoản dự tính nào.":"Không có khoản nào đến hạn trong "+esc(mLbl.toLowerCase())+"."}</div>`;
   renderCards();
 }
+// đưa ngày hạn bất kỳ về ngày đến hạn chuẩn (ngày 9) của kỳ gần nhất, để 08/01 hay 10/01 vẫn vào cùng kỳ hạn 09/01
+function canonDue(dt){const{d}=cardCfg();let y=+dt.slice(0,4),m=+dt.slice(5,7);const day=+dt.slice(8,10);if(day>d+15)m++;else if(day<d-15)m--;if(m>12){m=1;y++}if(m<1){m=12;y--}return ymd(y,m,d)}
 function stmtOfDue(due){const{s,d}=cardCfg();let y=+due.slice(0,4),m=+due.slice(5,7);if(d<=s)m--;if(m<1){m+=12;y--}return ymd(y,m,s)}
 function prevDay(dt){const d=new Date(dt+"T12:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 let ccConfirm=null;
 function renderCards(){const td=today(),{s}=cardCfg();const per={};
   const get=due=>per[due]=per[due]||{due,stmt:stmtOfDue(due),man:[],sp:[]};
   get(cardDue(td).due);
-  for(const p of PL)if(p.cat===CARD&&p.due)get(p.due).man.push(p);
+  for(const p of PL)if(p.cat===CARD&&p.due)get(canonDue(p.due)).man.push(p);
   for(const t of TX)if(t.kind==="out"&&normM(t.method)===CARD)get(cardDue(t.date).due).sp.push(t);
   const list=Object.values(per).sort((a,b)=>a.due.localeCompare(b.due));
   const days=d=>Math.round((new Date(d+"T12:00")-new Date(td+"T12:00"))/864e5);
@@ -418,7 +420,7 @@ function renderCards(){const td=today(),{s}=cardCfg();const per={};
   const show=list.filter(k=>!k.done||days(k.due)>-40).reverse();
   $("ccList").innerHTML=show.map(k=>{const st=k.done?"Đã trả":k.fut?"Kỳ sau":k.open?"Đang chạy":k.past?"Quá hạn":"Đã chốt, chờ trả";
     const stc=k.done?"#7be08a":k.fut?"#a7b0d6":k.open?"#5b6ef0":k.past?"#ff6a4d":"#f7e463";
-    const rows=[...k.man.map(p=>`<div class="ccr"><span>${esc(p.name)}<small>${p.status==="Đã chi"?"Đã trả":"Dư nợ / trả góp đã nhập"}</small></span><b>${fmt(Math.max(0,(p.amount||0)-(p.saved||0)))}<button data-edit="${esc(p.id)}">Sửa</button></b></div>`),
+    const rows=[...k.man.map(p=>`<div class="ccr"><span>${esc(p.name)}<small>${p.status==="Đã chi"?"Đã trả":"Dư nợ / trả góp đã nhập"}${p.due!==k.due?" · hạn ghi "+esc(dShow(p.due).slice(0,5)):""}</small></span><b>${fmt(Math.max(0,(p.amount||0)-(p.saved||0)))}<button data-edit="${esc(p.id)}">Sửa</button></b></div>`),
       ...k.sp.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`<div class="ccr"><span>${esc(t.name||t.cat)}<small>${esc(dShow(t.date))} · ${esc(t.cat)}</small></span><b>${fmt(t.amount)}</b></div>`)].join("")||`<div class="ccr"><span class="muted">Chưa có khoản nào trong kỳ này</span></div>`;
     const btn=k.manLeft>0&&!k.fut?`<button class="ccb${ccConfirm===k.due?" ok":""}" data-ccpay="${esc(k.due)}">${ccConfirm===k.due?"Bấm lần nữa để xác nhận đã trả "+fmt(k.toPay):"Đã trả kỳ này"}</button>`:"";
     return `<div class="cc${k.done?" done":""}"><div class="cch"><div><h3>Kỳ ${esc(dShow(k.start).slice(0,5))} – ${esc(dShow(k.stmt).slice(0,5))}</h3><small>Hạn trả ${esc(dShow(k.due))}${!k.done&&days(k.due)>=0?" · còn "+days(k.due)+" ngày":""}</small></div>
@@ -426,7 +428,7 @@ function renderCards(){const td=today(),{s}=cardCfg();const per={};
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-ccpay]");if(!b)return;const due=b.dataset.ccpay;
   if(ccConfirm!==due){ccConfirm=due;render();setTimeout(()=>{if(ccConfirm===due){ccConfirm=null;render()}},6000);return}
-  ccConfirm=null;const man=PL.filter(p=>p.cat===CARD&&p.due===due&&p.status!=="Đã chi");
+  ccConfirm=null;const man=PL.filter(p=>p.cat===CARD&&p.due&&canonDue(p.due)===due&&p.status!=="Đã chi");
   for(const p of man){const left=Math.max(0,(p.amount||0)-(p.saved||0));
     if(!await api({action:"update",id:p.id,sig:p.sig,item:{...p,status:"Đã chi"}}))return;
     if(left)await api({action:"add",kind:"out",item:{date:today(),name:"Trả thẻ: "+p.name,cat:"Khác",amount:left,method:"Ngân hàng/Momo",note:"Dư nợ / trả góp thẻ trước khi dùng app"}})}

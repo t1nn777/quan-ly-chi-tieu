@@ -47,6 +47,7 @@ header{padding:18px 0 8px}
 .big .lbl{font-size:15px;opacity:.9}
 .big .num{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(38px,7vw,54px);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
 .big .per{font-size:16px;opacity:.9}
+.nx{margin-top:12px;display:grid;gap:6px}.nx div{display:flex;justify-content:space-between;gap:10px;background:rgba(11,20,51,.3);border-radius:12px;padding:8px 12px;font-size:15px}.nx span{opacity:.85}.nx b{white-space:nowrap}
 .big .st{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.22);font-size:15px;line-height:1.4}
 .big .st.bad{color:#ffd2c8}
 .wf{background:var(--panel);border-radius:22px;padding:18px 20px;display:grid;gap:2px}
@@ -62,6 +63,7 @@ header{padding:18px 0 8px}
     <div class="lbl" id="hSafeLbl">Có thể tiêu từ giờ</div>
     <div class="num" id="hSafe">—</div>
     <div class="per" id="hPer"></div>
+    <div class="nx" id="hNext"></div>
     <div class="st" id="hWarn">—</div>
   </div>
   <div class="wf" id="wf"></div>
@@ -297,6 +299,8 @@ function render(){
   $("hSafeLbl").textContent="Mỗi ngày nên tiêu tối đa";
   $("hSafe").textContent=rate==null?"—":fmt(rate);$("hSafe").style.color=F.min<0?"#ffd2c8":"";
   $("hPer").innerHTML=rate==null?"Chưa có khoản phải trả nào sắp tới.":`Tiêu đều mức này đến <b>${esc(dShow(F.rateDate))}</b> vẫn đủ trả mọi khoản. Trước <b>${esc(dShow(F.minDate||today()))}</b> không tiêu quá <b>${fmt(safe)}</b> tổng cộng.`;
+  const nxt=F.ev.filter(e=>e.amt<0).slice(0,3);
+  $("hNext").innerHTML=nxt.length?`<small style="opacity:.8">Sắp phải trả</small>`+nxt.map(e=>`<div><span>${esc(dShow(e.date).slice(0,5))} · ${esc(e.name)}</span><b>${fmt(-e.amt)}</b></div>`).join(""):"";
   const w=$("hWarn");w.className="st"+(F.min<0?" bad":"");
   w.textContent=F.firstNeg?"⚠️ Ngày "+dShow(F.firstNeg.date)+" sẽ thiếu "+fmt(-F.min)+" để trả “"+F.firstNeg.name+"”":"✓ Đủ tiền trả mọi khoản dự tính. Số này đã trừ sẵn các khoản sắp đến hạn và chưa tính tiền sinh hoạt bạn chưa ghi.";
   // khung tháng

@@ -167,21 +167,32 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
   </section>
 
 <style>
-.cc{background:var(--panel);border-radius:18px;padding:16px;margin-bottom:12px}
-.cc.done{opacity:.6}
-.cch{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap}
-.cch h3{margin:0;font-size:18px}
-.cch small{color:var(--mute);display:block;font-size:14px}
+.ccs{background:linear-gradient(135deg,#3b4fd8,#2a3bb0);border-radius:20px;padding:18px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.ccs small{display:block;opacity:.85;font-size:14px}.ccs .n{font-family:"Red Hat Display",system-ui,sans-serif;font-size:clamp(32px,6vw,44px);font-weight:800;line-height:1.05}
+.ccs .r{text-align:right;font-size:15px}.ccs .r b{font-size:20px;font-family:"Red Hat Display",system-ui,sans-serif}
+.cc{display:grid;grid-template-columns:96px minmax(0,1fr);background:var(--panel);border-radius:18px;margin-bottom:14px;overflow:hidden;border:2px solid transparent}
+.cc.now{border-color:var(--plan)}
+.cc.fut .ccm,.cc.fut .ccd{opacity:.8}
+.cc.done{opacity:.55}
+.ccd{background:var(--panel2);padding:16px 8px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ccd small{color:var(--mute);font-size:13px}
+.ccd b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:28px;font-weight:800;line-height:1}
+.cc.now .ccd{background:var(--plan);color:#0b1433}.cc.now .ccd small{color:#0b1433;opacity:.75}
+.ccm{padding:14px 16px}
+.cch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cch .k{font-weight:700}.cch .k small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .cct{font-family:"Red Hat Display",system-ui,sans-serif;font-size:26px;font-weight:800;white-space:nowrap}
-.ccr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.ccg{display:flex;justify-content:space-between;margin:12px 0 2px;color:var(--mute);font-size:13px;font-weight:700}
+.ccr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .ccr span small{color:var(--mute);display:block;font-size:13px}
-.ccr b{white-space:nowrap}
+.ccr b{white-space:nowrap;font-weight:600}
 .ccr button{border:0;background:none;color:var(--mute);text-decoration:underline;padding:0 0 0 8px;min-height:auto}
-.ccb{margin-top:10px;width:100%;border:0;border-radius:12px;min-height:48px;background:var(--plan);color:#0b1433;font-weight:800}
+.ccb{margin-top:12px;width:100%;border:0;border-radius:12px;min-height:48px;background:var(--plan);color:#0b1433;font-weight:800}
 .ccb.ok{background:#e85d4a;color:#fff}
+@media(max-width:520px){.cc{grid-template-columns:70px minmax(0,1fr)}.ccd b{font-size:22px}.cct{font-size:22px}}
 </style>
   <section class="view" id="v-cc" hidden>
-    <div class="mbox" id="ccTop"></div>
+    <div id="ccTop"></div>
     <div id="ccList"></div>
     <p class="muted" style="font-size:14px">Mỗi kỳ chạy từ ngày 27 tháng này đến ngày chốt 26 tháng sau, hạn trả ngày 9 tháng kế tiếp (đổi trong ⚙). Khi tiêu bằng thẻ, ghi vào Chi tiêu và chọn “Thẻ tín dụng”: khoản đó tự vào đúng kỳ, và được coi là đã trả vào ngày đến hạn. Dư nợ cũ và trả góp là các dòng thêm qua “+ Thêm khoản” → Dự tính, danh mục “Thẻ tín dụng”.</p>
   </section>
@@ -415,16 +426,23 @@ function renderCards(){const td=today(),{s}=cardCfg();const per={};
     k.manLeft=k.man.filter(p=>p.status!=="Đã chi").reduce((a,p)=>a+Math.max(0,(p.amount||0)-(p.saved||0)),0);
     k.spSum=k.sp.reduce((a,t)=>a+t.amount,0);k.past=k.due<td;k.fut=td<k.start;k.open=!k.fut&&td<=k.stmt;k.toPay=k.manLeft+(k.past?0:k.spSum);k.done=k.past&&!k.manLeft}
   const next=list.find(k=>!k.done&&!k.fut&&k.toPay>0),run=list.find(k=>k.open);
-  $("ccTop").innerHTML=`<div><small>Cần trả kỳ gần nhất</small><b>${next?fmt(next.toPay):"0 ₫"}</b><small>${next?"Hạn "+dShow(next.due)+(days(next.due)>=0?" · còn "+days(next.due)+" ngày":" · đã quá hạn"):"Không có khoản nào"}</small></div>
-    <div><small>Kỳ đang chạy (chốt ${run?dShow(run.stmt).slice(0,5):"—"})</small><b>${run?fmt(run.toPay):"0 ₫"}</b><small>${run?"Đã quẹt "+fmt(run.spSum)+" · còn "+days(run.stmt)+" ngày tới ngày chốt":""}</small></div>`;
-  const show=list.filter(k=>!k.done||days(k.due)>-40).reverse();
+  const wd=d=>["CN","Th 2","Th 3","Th 4","Th 5","Th 6","Th 7"][new Date(d+"T12:00").getDay()];
+  $("ccTop").innerHTML=next?`<div class="ccs" style="grid-column:1/-1"><div><small>Phải trả tiếp theo</small><div class="n">${fmt(next.toPay)}</div><small>Kỳ ${esc(dShow(next.start).slice(0,5))} – ${esc(dShow(next.stmt).slice(0,5))}</small></div>
+    <div class="r">Hạn <b>${esc(dShow(next.due))}</b><br>${days(next.due)>=0?"còn "+days(next.due)+" ngày":"đã quá hạn"}${run&&run!==next?`<br><small>Kỳ đang chạy đã quẹt ${fmt(run.spSum)}</small>`:run===next?`<br><small>Còn ${days(next.stmt)} ngày nữa chốt sao kê</small>`:""}</div></div>`:`<div class="ccs" style="grid-column:1/-1"><div><small>Phải trả tiếp theo</small><div class="n">0 ₫</div></div></div>`;
+  const show=list.filter(k=>!k.done||days(k.due)>-40);
   $("ccList").innerHTML=show.map(k=>{const st=k.done?"Đã trả":k.fut?"Kỳ sau":k.open?"Đang chạy":k.past?"Quá hạn":"Đã chốt, chờ trả";
     const stc=k.done?"#7be08a":k.fut?"#a7b0d6":k.open?"#5b6ef0":k.past?"#ff6a4d":"#f7e463";
-    const rows=[...k.man.map(p=>`<div class="ccr"><span>${esc(p.name)}<small>${p.status==="Đã chi"?"Đã trả":"Dư nợ / trả góp đã nhập"}${p.due!==k.due?" · hạn ghi "+esc(dShow(p.due).slice(0,5)):""}</small></span><b>${fmt(Math.max(0,(p.amount||0)-(p.saved||0)))}<button data-edit="${esc(p.id)}">Sửa</button></b></div>`),
-      ...k.sp.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`<div class="ccr"><span>${esc(t.name||t.cat)}<small>${esc(dShow(t.date))} · ${esc(t.cat)}</small></span><b>${fmt(t.amount)}</b></div>`)].join("")||`<div class="ccr"><span class="muted">Chưa có khoản nào trong kỳ này</span></div>`;
+    const manRows=k.man.map(p=>`<div class="ccr"><span>${esc(p.name)}<small>${p.status==="Đã chi"?"Đã trả":"Đã nhập tay"}${p.due!==k.due?" · hạn ghi "+esc(dShow(p.due).slice(0,5)):""}</small></span><b>${fmt(Math.max(0,(p.amount||0)-(p.saved||0)))}<button data-edit="${esc(p.id)}">Sửa</button></b></div>`).join("");
+    const spRows=k.sp.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`<div class="ccr"><span>${esc(t.name||t.cat)}<small>${esc(dShow(t.date).slice(0,5))} · ${esc(t.cat)}</small></span><b>${fmt(t.amount)}</b></div>`).join("");
+    const manSum=k.man.reduce((a,p)=>a+Math.max(0,(p.amount||0)-(p.saved||0)),0);
+    const body=(k.man.length?`<div class="ccg"><span>Dư nợ &amp; trả góp</span><span>${fmt(manSum)}</span></div>${manRows}`:"")+
+      `<div class="ccg"><span>Quẹt thẻ trong kỳ (${k.sp.length})</span><span>${fmt(k.spSum)}</span></div>${spRows||`<div class="ccr"><span class="muted">${k.fut?"Chưa tới kỳ này":"Chưa có khoản nào"}</span></div>`}`;
     const btn=k.manLeft>0&&!k.fut?`<button class="ccb${ccConfirm===k.due?" ok":""}" data-ccpay="${esc(k.due)}">${ccConfirm===k.due?"Bấm lần nữa để xác nhận đã trả "+fmt(k.toPay):"Đã trả kỳ này"}</button>`:"";
-    return `<div class="cc${k.done?" done":""}"><div class="cch"><div><h3>Kỳ ${esc(dShow(k.start).slice(0,5))} – ${esc(dShow(k.stmt).slice(0,5))}</h3><small>Hạn trả ${esc(dShow(k.due))}${!k.done&&days(k.due)>=0?" · còn "+days(k.due)+" ngày":""}</small></div>
-      <div style="text-align:right"><span class="badge" style="background:${stc}">${st}</span><div class="cct">${fmt(k.done?k.spSum+k.man.reduce((a,p)=>a+(p.amount||0),0):k.toPay)}</div></div></div>${rows}${btn}</div>`}).join("");
+    const isNow=next===k;
+    return `<div class="cc${isNow?" now":""}${k.fut?" fut":""}${k.done?" done":""}">
+      <div class="ccd"><small>Hạn trả</small><b>${esc(dShow(k.due).slice(0,5))}</b><small>${esc(wd(k.due))}</small><small>${!k.done&&days(k.due)>=0?"còn "+days(k.due)+" ngày":""}</small></div>
+      <div class="ccm"><div class="cch"><div class="k">Kỳ ${esc(dShow(k.start).slice(0,5))} – ${esc(dShow(k.stmt).slice(0,5))}<small>Chốt sao kê ${esc(dShow(k.stmt))}</small></div>
+        <div style="text-align:right"><span class="badge" style="background:${stc}">${st}</span><div class="cct">${fmt(k.done?k.spSum+k.man.reduce((a,p)=>a+(p.amount||0),0):k.toPay)}</div></div></div>${body}${btn}</div></div>`}).join("");
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-ccpay]");if(!b)return;const due=b.dataset.ccpay;
   if(ccConfirm!==due){ccConfirm=due;render();setTimeout(()=>{if(ccConfirm===due){ccConfirm=null;render()}},6000);return}

@@ -91,7 +91,7 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
 <main class="wrap">
   <section class="view" id="v-ov">
     <h2>Dòng tiền sắp tới</h2>
-    <p class="muted" style="margin:-4px 0 10px;font-size:14px">Bắt đầu từ tiền đang có, cộng các khoản thu sắp nhận và trừ các khoản dự tính theo đúng ngày hạn. Dòng in nghiêng là lương dự kiến, app tự lặp lại theo khoản lương gần nhất. Chưa gồm tiền sinh hoạt bạn chưa ghi.</p>
+    <p class="muted" style="margin:-4px 0 10px;font-size:14px">Bắt đầu từ tiền đang có, cộng các khoản thu sắp nhận và trừ các khoản dự tính theo đúng ngày hạn. Dòng in nghiêng là lương dự kiến: cùng số tiền với khoản lương gần nhất, về vào ngày làm việc cuối cùng của mỗi tháng. Chưa gồm tiền sinh hoạt bạn chưa ghi.</p>
     <div id="flow"></div>
     <h2>Chi tiêu theo danh mục</h2>
     <div class="cats" id="catList"></div>
@@ -257,6 +257,9 @@ let TX=[],PL=[],FL={byPlan:{}},plF="all",cur=new Date(),view="ov",txF="all";
 cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const ym=()=>cur.getFullYear()+"-"+pad(cur.getMonth()+1);
 
+// ngày làm việc cuối cùng của tháng: bỏ thứ 7, chủ nhật và các ngày lễ cố định (1/1, 30/4, 1/5, 2/9)
+function lastWorkDay(y,m){const hol=["01-01","04-30","05-01","09-02"];let d=new Date(y,m,0).getDate();
+  for(;d>1;d--){const wd=new Date(y,m-1,d).getDay();if(wd!==0&&wd!==6&&!hol.includes(pad(m)+"-"+pad(d)))break}return y+"-"+pad(m)+"-"+pad(d)}
 function groupProj(ev){const out=[];let run=[];const flush=()=>{if(run.length>=3){const f=run[0],l=run[run.length-1];out.push({date:l.date,name:"Lương dự kiến "+f.name.replace("Lương dự kiến ","")+"–"+l.name.replace("Lương dự kiến ","")+" ("+run.length+" tháng)",amt:run.reduce((a,e)=>a+e.amt,0),bal:l.bal,proj:true})}else out.push(...run);run=[]};
   for(const e of ev){if(e.proj)run.push(e);else{flush();out.push(e)}}flush();return out}
 function flow(){const td=today();let now=0,soonIn=0;const ev=[];
@@ -266,13 +269,18 @@ function flow(){const td=today();let now=0,soonIn=0;const ev=[];
   // lương dự kiến: lặp lại khoản lương gần nhất mỗi tháng tới hạn khoản dự tính xa nhất
   const sal=TX.filter(t=>t.kind==="in"&&t.cat==="Lương").sort((a,b)=>b.date.localeCompare(a.date))[0];
   const far=ev.reduce((m,e)=>e.date>m?e.date:m,"");
-  if(sal&&far>sal.date){const day=+sal.date.slice(8,10);let y=+sal.date.slice(0,4),m=+sal.date.slice(5,7);
-    for(let n=0;n<60;n++){m++;if(m>12){m=1;y++}const dim=new Date(y,m,0).getDate();const d=y+"-"+pad(m)+"-"+pad(Math.min(day,dim));if(d>far)break;
+  if(sal&&far>sal.date){let y=+sal.date.slice(0,4),m=+sal.date.slice(5,7);
+    for(let n=0;n<60;n++){m++;if(m>12){m=1;y++}const d=lastWorkDay(y,m);if(d>far)break;
       ev.push({date:d,name:"Lương dự kiến T"+m,amt:sal.amount,proj:true})}}
   ev.sort((a,b)=>a.date.localeCompare(b.date)||(b.amt>0)-(a.amt>0));
   let bal=now,min=now,minDate=null,firstNeg=null;const byPlan={};
+  const t0=new Date(td+"T12:00");let rate=Infinity,rateDate=null,rateBal=0;
   for(const e of ev){bal+=e.amt;e.bal=bal;if(e.pid)byPlan[e.pid]=bal;if(bal<min){min=bal;minDate=e.date}if(bal<0&&!firstNeg)firstNeg=e}
-  return{now,soonIn,ev,min,minDate,firstNeg,byPlan}}
+  // tốc độ tiêu đều mỗi ngày tối đa: không ngày nào bị âm (xét số dư trước mỗi khoản phải trả)
+  for(let i=0;i<ev.length;i++){const e=ev[i];if(e.amt>=0)continue;const nx=ev[i+1];if(nx&&nx.date===e.date&&nx.amt<0)continue;
+    const days=Math.max(1,Math.round((new Date(e.date+"T12:00")-t0)/864e5));const r=e.bal/days;if(r<rate){rate=r;rateDate=e.date;rateBal=e.bal}}
+  if(rate===Infinity)rate=null;
+  return{now,soonIn,ev,min,minDate,firstNeg,byPlan,rate,rateDate,rateBal}}
 function planCalc(p){const left=Math.max(0,(p.amount||0)-(p.saved||0));const d=monthsDiff(p.due);const dn=p.status==="Đã chi";const need=dn?0:left/Math.max(1,d);return{left,need,late:!dn&&left>0&&d<0,thisM:d===0}}
 
 function render(){
@@ -285,11 +293,10 @@ function render(){
   // dòng tiền theo ngày
   const F=flow();FL=F;
   const td=today(),curK=td.slice(0,7);
-  const daysTo=F.minDate?Math.max(1,Math.round((new Date(F.minDate+"T12:00")-new Date(td+"T12:00"))/864e5)):0;
-  const safe=Math.max(0,F.min);
-  $("hSafeLbl").textContent=F.minDate?"Có thể tiêu từ giờ đến "+dShow(F.minDate):"Có thể tiêu từ giờ";
-  $("hSafe").textContent=fmt(safe);$("hSafe").style.color=F.min<0?"#ffd2c8":"";
-  $("hPer").textContent=F.minDate&&safe>0?"Khoảng "+fmt(Math.floor(safe/daysTo/1000)*1000)+" mỗi ngày trong "+daysTo+" ngày tới":"";
+  const safe=Math.max(0,F.min),rate=F.rate==null?null:Math.max(0,Math.floor(F.rate/1000)*1000);
+  $("hSafeLbl").textContent="Mỗi ngày nên tiêu tối đa";
+  $("hSafe").textContent=rate==null?"—":fmt(rate);$("hSafe").style.color=F.min<0?"#ffd2c8":"";
+  $("hPer").innerHTML=rate==null?"Chưa có khoản phải trả nào sắp tới.":`Tiêu đều mức này đến <b>${esc(dShow(F.rateDate))}</b> vẫn đủ trả mọi khoản. Trước <b>${esc(dShow(F.minDate||today()))}</b> không tiêu quá <b>${fmt(safe)}</b> tổng cộng.`;
   const w=$("hWarn");w.className="st"+(F.min<0?" bad":"");
   w.textContent=F.firstNeg?"⚠️ Ngày "+dShow(F.firstNeg.date)+" sẽ thiếu "+fmt(-F.min)+" để trả “"+F.firstNeg.name+"”":"✓ Đủ tiền trả mọi khoản dự tính. Số này đã trừ sẵn các khoản sắp đến hạn và chưa tính tiền sinh hoạt bạn chưa ghi.";
   // khung tháng

@@ -2,15 +2,23 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quản lý chi tiêu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chi tiêu của tôi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1433">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chi tiêu">
 <meta name="description" content="Ứng dụng quản lý tài chính cá nhân: ghi thu nhập, chi tiêu và các khoản chi dự tính cho tương lai. Người dùng bấm nút thêm khoản, chọn danh mục và số tiền, xem số dư theo tháng, chi tiêu theo danh mục và tiến độ để dành. Giao diện nền xanh navy, dùng tốt trên điện thoại, giống một app sổ thu chi hay budget tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b1433;--panel:#141f4a;--panel2:#1b2a5e;--line:#2a3a75;--ink:#eef1ff;--mute:#a7b0d6;--in:#4fc1c6;--out:#ff6a4d;--plan:#f7e463;--blue:#5b6ef0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -23,7 +31,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-header{padding:18px 0 8px}
+header{padding:calc(18px + env(safe-area-inset-top)) 0 8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:800}
 .month{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:999px;padding:4px}
@@ -199,7 +207,7 @@ h2{font-size:20px;margin:22px 0 10px;font-weight:800}
 </main>
 
 <style>
-.fab{position:fixed;right:max(18px,calc(50% - 482px));bottom:22px;height:60px;padding:0 24px;border-radius:30px;border:0;background:var(--plan);color:#0b1433;font-weight:800;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:"Red Hat Display",system-ui,sans-serif}
+.fab{position:fixed;right:max(18px,calc(50% - 482px));bottom:calc(22px + env(safe-area-inset-bottom));height:60px;padding:0 24px;border-radius:30px;border:0;background:var(--plan);color:#0b1433;font-weight:800;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:"Red Hat Display",system-ui,sans-serif}
 dialog{border:0;border-radius:22px;background:var(--panel);color:var(--ink);padding:0;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
 dialog::backdrop{background:rgba(3,7,20,.7)}
 form.f{padding:18px;display:grid;gap:14px}
@@ -245,6 +253,7 @@ label.l{display:grid;gap:6px;font-size:14px;color:var(--mute)}
       <label class="l" id="fSavedWrap">Đã trả trước / để riêng<input class="in" id="fSaved" inputmode="numeric" autocomplete="off" placeholder="0 ₫"></label>
     </div>
     <div class="l" id="fMethodWrap"><span>Thanh toán</span><div class="pick" id="fMethod"></div></div>
+    <label class="l" id="fPlanWrap">Thuộc khoản dự tính<select class="in" id="fPlan"></select></label>
     <label class="l">Ghi chú<input class="in" id="fNote" autocomplete="off"></label>
     <div class="acts"><button type="button" class="del" id="fDel" hidden>Xoá</button><button class="save" id="fSave">Lưu</button></div>
   </form>
@@ -320,7 +329,7 @@ function flow(){const td=today();let now=0,soonIn=0;const ev=[];
     if(t.date<=td)now+=t.kind==="in"?t.amount:-t.amount;else{ev.push({date:t.date,name:t.name||t.cat,amt:t.kind==="in"?t.amount:-t.amount});if(t.kind==="in")soonIn+=t.amount}}
   const bills=cardBills();let cardOwe=0;
   for(const b of bills){if(b.due<=td)now-=b.amount;else{cardOwe+=b.amount;ev.push({date:b.due,name:"Thẻ tín dụng (chốt "+dShow(b.stmt).slice(0,5)+", "+b.n+" khoản)",amt:-b.amount,card:true})}}
-  for(const p of PL){if(p.status==="Đã chi")continue;const left=Math.max(0,(p.amount||0)-(p.saved||0));if(!left)continue;
+  for(const p of PL){if(p.status==="Đã chi")continue;const left=Math.max(0,(p.amount||0)-(p.saved||0)-spentOn(p));if(!left)continue;
     const late=!!p.due&&p.due<td;ev.push({date:late||!p.due?td:p.due,name:p.name,amt:-left,late,pid:p.id})}
   // lương dự kiến: lặp lại khoản lương gần nhất mỗi tháng tới hạn khoản dự tính xa nhất
   const sal=TX.filter(t=>t.kind==="in"&&t.cat==="Lương").sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -337,7 +346,10 @@ function flow(){const td=today();let now=0,soonIn=0;const ev=[];
     const days=Math.max(1,Math.round((new Date(e.date+"T12:00")-t0)/864e5));const r=e.bal/days;if(r<rate){rate=r;rateDate=e.date;rateBal=e.bal}}
   if(rate===Infinity)rate=null;
   return{now,soonIn,ev,min,minDate,firstNeg,byPlan,rate,rateDate,rateBal,cardOwe}}
-function planCalc(p){const left=Math.max(0,(p.amount||0)-(p.saved||0));const d=monthsDiff(p.due);const dn=p.status==="Đã chi";const need=dn?0:left/Math.max(1,d);return{left,need,late:!dn&&left>0&&d<0,thisM:d===0}}
+// các khoản chi đã ghi và gắn vào khoản dự tính này (theo tên)
+const linked=p=>TX.filter(t=>t.kind==="out"&&t.plan&&t.plan===p.name);
+const spentOn=p=>linked(p).reduce((a,t)=>a+t.amount,0);
+function planCalc(p){const left=Math.max(0,(p.amount||0)-(p.saved||0)-spentOn(p));const d=monthsDiff(p.due);const dn=p.status==="Đã chi";const need=dn?0:left/Math.max(1,d);return{left,need,late:!dn&&left>0&&d<0,thisM:d===0}}
 
 function render(){
   const k=ym(),mLbl="Tháng "+(cur.getMonth()+1)+"/"+cur.getFullYear();
@@ -397,14 +409,15 @@ function render(){
   let h="",last="";
   for(const t of list){if(t.date!==last){h+=`<div class="day">${dShow(t.date)}</div>`;last=t.date}
     const c=COL[t.cat]||"#a7b0d6";
-    h+=`<button class="row" data-tx="${esc(t.id)}"><span class="ic" style="background:${c}">${esc((t.cat||"?")[0])}</span><span class="t"><b>${esc(t.name||t.cat)}</b><small>${esc(t.cat)}${t.method?" · "+esc(normM(t.method)):""}${t.kind==="out"&&normM(t.method)===CARD?" · trả ngày "+esc(dShow(cardDue(t.date).due).slice(0,5)):""}${t.note?" · "+esc(t.note):""}</small></span><span class="amt" style="color:${t.kind==="in"?"var(--in)":"var(--out)"}">${t.kind==="in"?"+":"−"}${fmt(t.amount)}</span></button>`}
+    h+=`<button class="row" data-tx="${esc(t.id)}"><span class="ic" style="background:${c}">${esc((t.cat||"?")[0])}</span><span class="t"><b>${esc(t.name||t.cat)}</b><small>${esc(t.cat)}${t.method?" · "+esc(normM(t.method)):""}${t.kind==="out"&&normM(t.method)===CARD?" · trả ngày "+esc(dShow(cardDue(t.date).due).slice(0,5)):""}${t.plan?" · cho “"+esc(t.plan)+"”":""}${t.note?" · "+esc(t.note):""}</small></span><span class="amt" style="color:${t.kind==="in"?"var(--in)":"var(--out)"}">${t.kind==="in"?"+":"−"}${fmt(t.amount)}</span></button>`}
   $("txList").innerHTML=h||`<div class="empty">Chưa có khoản nào trong ${esc(mLbl.toLowerCase())}.</div>`;
   // plans
   $("pTotal").textContent=fmt(PL.reduce((a,p)=>a+(p.amount||0),0));$("pLeft").textContent=fmt(left);
   const sorted=PL.filter(p=>p.cat!==CARD).filter(p=>plF==="all"||planCalc(p).thisM||planCalc(p).late).sort((a,b)=>(a.status==="Đã chi")-(b.status==="Đã chi")||(a.due||"9").localeCompare(b.due||"9"));
-  $("planList").innerHTML=sorted.length?sorted.map(p=>{const{left,late}=planCalc(p);const pct=p.amount?Math.min(100,(p.saved||0)/p.amount*100):0;const dn=p.status==="Đã chi";
+  $("planList").innerHTML=sorted.length?sorted.map(p=>{const{left,late}=planCalc(p);const sp=spentOn(p),nl=linked(p).length;const pct=p.amount?Math.min(100,((p.saved||0)+sp)/p.amount*100):0;const dn=p.status==="Đã chi";
     return `<div class="pc${dn?" done":""}"><div class="ph"><h3>${esc(p.name)}</h3><span class="badge" style="background:${late?"#ff6a4d":ST_COL[p.status]||"#a7b0d6"}">${late?"Quá hạn":esc(p.status)}</span></div>
-    <div class="pm"><span>${esc(p.cat)} · hạn ${dShow(p.due)||"—"}</span><span><b>${fmt(p.saved)}</b> / ${fmt(p.amount)}</span></div>
+    <div class="pm"><span>${esc(p.cat)} · hạn ${dShow(p.due)||"—"}</span><span><b>${fmt((p.saved||0)+sp)}</b> / ${fmt(p.amount)}</span></div>
+    ${sp||p.saved?`<div class="pm" style="font-size:13px">${p.saved?`<span>Trả trước / để riêng ${fmt(p.saved)}</span>`:""}${sp?`<span>Đã chi ${fmt(sp)} (${nl} khoản)</span>`:""}</div>`:""}
     <div class="prog"><i style="width:${pct}%"></i></div>
     <div class="pm"><span>Còn thiếu <b>${fmt(left)}</b></span>${dn||!left?"":(F.byPlan[p.id]<0?`<span style="color:var(--out)">⚠️ Có thể thiếu ${fmt(-F.byPlan[p.id])}</span>`:`<span style="color:var(--in)">✓ Đủ tiền đến hạn</span>`)}</div>
     <div class="pa">${dn?"":`${left>0?`<button class="y" data-add="${esc(p.id)}">+ Góp tiền</button>`:""}<button data-spend="${esc(p.id)}">Đã chi</button>`}<button data-edit="${esc(p.id)}">Sửa</button></div></div>`}).join(""):`<div class="empty">${plF==="all"?"Chưa có khoản dự tính nào.":"Không có khoản nào đến hạn trong "+esc(mLbl.toLowerCase())+"."}</div>`;
@@ -468,7 +481,7 @@ function setKind(k){fk=k;const cols={out:"var(--out)",in:"var(--in)",plan:"var(-
   $("fKind").querySelectorAll("button").forEach(b=>{const on=b.dataset.k===k;b.setAttribute("aria-pressed",on);b.style.background=on?cols[b.dataset.k]:""});
   const cats=k==="in"?IN_CATS:k==="plan"?[...OUT_CATS,CARD]:OUT_CATS;if(!cats.includes(fCat))fCat=cats[0];
   pick($("fCat"),cats,fCat,v=>fCat=v);
-  $("fMethodWrap").hidden=k!=="out";$("fSavedWrap").style.display=k==="plan"?"":"none";
+  $("fMethodWrap").hidden=k!=="out";$("fPlanWrap").style.display=k==="out"?"":"none";$("fSavedWrap").style.display=k==="plan"?"":"none";
   $("fDateLbl").textContent=k==="plan"?"Hạn chi":"Ngày";$("fAmtLbl").textContent=k==="plan"?"Số tiền dự kiến":"Số tiền";
   $("fName").placeholder=k==="in"?"Ví dụ: Lương tháng 1":k==="plan"?"Ví dụ: Mua laptop":"Ví dụ: Ăn trưa";
 }
@@ -488,6 +501,9 @@ function openForm(kind,item){editing=item||null;$("form").reset();
     if(kind==="plan")$("fSaved").value=item.saved?item.saved.toLocaleString("vi-VN"):"";
     if(item.method){fMeth=normM(item.method);pick($("fMethod"),METHODS,fMeth,v=>fMeth=v)}}
   else $("fDate").value=today();
+  const cur=item?.plan||"",opts=PL.filter(p=>p.cat!==CARD&&(p.status!=="Đã chi"||p.name===cur)).map(p=>p.name);
+  if(cur&&!opts.includes(cur))opts.push(cur);
+  $("fPlan").innerHTML=`<option value="">— Không thuộc khoản nào —</option>`+[...new Set(opts)].map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join("");
   $("dlg").showModal();if(!item)setTimeout(()=>$("fAmt").focus(),50)}
 $("fab").onclick=()=>openForm(view==="pl"?"plan":view==="tx"&&txF==="in"?"in":"out");
 $("fClose").onclick=()=>$("dlg").close();
@@ -499,9 +515,10 @@ $("form").addEventListener("submit",async e=>{e.preventDefault();
   if(fk==="plan"){const saved=parseAmt($("fSaved").value);let status=editing?.status||"Chưa bắt đầu";
     if(status!=="Đã chi")status=saved>=amount?"Đã đủ":saved>0?"Đang để dành":"Chưa bắt đầu";
     item={name,cat:fCat,due:date,amount,saved,status,note}}
-  else item={date,name,cat:fCat,amount,method:fk==="out"?fMeth:"",note};
+  else item={date,name,cat:fCat,amount,method:fk==="out"?fMeth:"",note,plan:fk==="out"?$("fPlan").value:""};
   const ok=editing?await api({action:"update",id:editing.id,sig:editing.sig,item}):await api({action:"add",kind:fk,item});
   if(!ok)return;
+  if(fk==="plan"&&editing&&editing.name!==item.name){for(const t of TX.filter(t=>t.plan===editing.name))await api({action:"update",id:t.id,sig:t.sig,item:{...t,plan:item.name}})}
   if(fk!=="plan"){const d=new Date(date+"T12:00");cur=new Date(d.getFullYear(),d.getMonth(),1);render()}
   $("dlg").close();toast(editing?"Đã lưu thay đổi":"Đã thêm "+fmt(amount))});
 $("fDel").onclick=async()=>{if(!editing)return;const old={...editing},kind=fk;
@@ -518,7 +535,7 @@ document.addEventListener("click",e=>{
   const{left}=planCalc(p2);
   $("f2Title").textContent=p2mode==="add"?"Góp tiền cho “"+p2.name+"”":"Đã chi “"+p2.name+"”";
   $("f2Text").textContent=p2mode==="add"?"Còn thiếu "+fmt(left)+".":"Khoản này sẽ được đánh dấu là đã chi.";
-  $("f2Amt").value=(p2mode==="add"?left:p2.amount).toLocaleString("vi-VN");
+  $("f2Amt").value=(p2mode==="add"||spentOn(p2)?left:p2.amount).toLocaleString("vi-VN");
   $("f2RecWrap").style.display=p2mode==="spend"?"flex":"none";$("f2Rec").checked=true;
   $("dlg2").showModal()});
 $("f2Close").onclick=()=>$("dlg2").close();
@@ -527,7 +544,7 @@ $("form2").addEventListener("submit",async e=>{e.preventDefault();if(!p2)return;
     if(!await api({action:"update",id:old.id,sig:old.sig,item:{...old,saved,status:saved>=old.amount?"Đã đủ":"Đang để dành"}}))return;
     $("dlg2").close();toast("Đã góp "+fmt(n),()=>api({action:"update",id:old.id,sig:old.sig,item:old}))}
   else{if(!await api({action:"update",id:old.id,sig:old.sig,item:{...old,status:"Đã chi"}}))return;
-    if($("f2Rec").checked)await api({action:"add",kind:"out",item:{date:today(),name:old.name,cat:old.cat,amount:n,method:"Ngân hàng/Momo",note:"Từ chi dự tính"}});
+    if($("f2Rec").checked)await api({action:"add",kind:"out",item:{date:today(),name:old.name,cat:old.cat,amount:n,method:"Ngân hàng/Momo",note:"Từ chi dự tính",plan:old.name}});
     $("dlg2").close();toast("Đã đánh dấu đã chi")}});
 
 // toast
@@ -568,6 +585,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 try{const c=JSON.parse(store.get("qlct.cache")||"null");if(c){TX=c.tx||[];PL=c.plans||[]}}catch(e){}
 render();
 if(store.get("qlct.url")&&store.get("qlct.pin"))load();else{setStatus("");openSetup()}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
 </body>
